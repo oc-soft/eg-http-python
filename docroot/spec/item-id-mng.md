@@ -21,12 +21,16 @@ TODOリストに以下の機能を追加する。
 
 ## 設計
 
-|項目|設計|
-|---|---|
-|更新リクエスト| `POST /todo` の本文をUTF-8の `application/x-www-form-urlencoded` で送る。|
-|レスポンス| `GET /todo` と `POST /todo` は、`Accept: application/json` が指定された場合にUTF-8のJSONを返す。それ以外はHTMLを返す。POSTの応答には更新後の一覧を使う。|
-|保存先| `docroot/user-data/todo-list-01.json` |
-|保存形式| UTF-8のJSONオブジェクト。JSON応答と同じく、UUIDをキー、`[文面, 受理日時]` を値とする。ファイルが存在しない場合は空の一覧として扱い、全件完了時は `{}` を保存する。|
+<dl>
+  <dt>更新リクエスト</dt>
+  <dd><code>POST /todo</code> の本文をUTF-8の <code>application/x-www-form-urlencoded</code> で送る。</dd>
+  <dt>レスポンス</dt>
+  <dd><code>GET /todo</code> と <code>POST /todo</code> は、<code>Accept: application/json</code> が指定された場合にUTF-8のJSONを返す。それ以外はHTMLを返す。POSTの応答には更新後の一覧を使う。</dd>
+  <dt>保存先</dt>
+  <dd><code>docroot/user-data/todo-list-01.json</code></dd>
+  <dt>保存形式</dt>
+  <dd>UTF-8のJSONオブジェクト。JSON応答と同じく、UUIDをキー、<code>[文面, 受理日時]</code> を値とする。ファイルが存在しない場合は空の一覧として扱い、全件完了時は <code>{}</code> を保存する。</dd>
+</dl>
 
 phase-06からの変更点は、完了項目のフィールド名と値、およびJSON応答の構造。メディアタイプは従来どおりとする。
 
