@@ -12,6 +12,9 @@ import datetime
 import json
 # pythonのデータをjson化するパッケージをインポート
 import sys
+from html import escape
+from tempfile import NamedTemporaryFile
+from uuid import uuid4
 # デフォルトの例外を扱うためにインポート
 
 class Handler(server.SimpleHTTPRequestHandler):
@@ -175,120 +178,78 @@ class Handler(server.SimpleHTTPRequestHandler):
 
         return result 
     def convert_to_html_todo_list(self, todo_list):
-        """ TODO リストをhtml形式の文字列に変換する"""
+        """TODOリストを受理日時、UUIDの順に並べてHTMLに変換する。"""
+        sorted_items = sorted(
+            todo_list.items(), key=lambda entry: (entry[1][1], entry[0])
+        )
         todo_list_html = []
-        for item in todo_list:
+        for item_id, (text, received_at) in sorted_items:
             html_item = f"""
                 <li>
                     <label>
-                        <input type="checkbox" name="done" value="{item}" />{item}
+                        <input type="checkbox" name="done-item"
+                            value="{escape(item_id)}"
+                            data-date="{escape(received_at)}" />{escape(text)}
                     </label>
                 </li>
-            """ 
+            """
             todo_list_html.append(html_item)
         list_contents = "\n".join(todo_list_html)
+        return f"<ul>{list_contents}</ul>"
 
-        result = f"""
-            <ul>
-                {list_contents}
-            </ul>
-        """
-        return result
-    def create_todo_list_page(self, new_item = None, done_items = None):
-        """
-        TODOリストページの作成
-        new_itemがある場合は、TODOリストに追加される。
-        done_itemsがある場合は、done_itemsに一致する項目は削除される。
-        """
-        # htmlページでは、formタグでサーバにデータを送信できる。
-        todo_list = []
-        self.update_todo_list(new_item, done_items, todo_list)
+    def create_todo_list_page(self, new_item=None, done_items=None):
+        """TODOリストを更新し、HTMLページを作成する。"""
+        todo_list = self.update_todo_list(new_item, done_items)
         todo_list_html = self.convert_to_html_todo_list(todo_list)
-        # assets/todo-tmpl.htmlのdocoroot相対のファイルシステムパスにする。  
-        todo_tmpl_path = self.translate_path('assets/todo-tmpl.html') 
-        content_str_stream = io.StringIO()
+        todo_tmpl_path = self.translate_path('assets/todo-tmpl.html')
+        with open(todo_tmpl_path, encoding='UTF-8') as fp:
+            template_str = fp.read()
+        return template_str.format(todo_list_html=todo_list_html)
 
-        # todo-tmpl.htmlファイルを開き、ファイルシステムオブジェクトを得る
-        # ファイルはutf-8で保存しているので、utf-8の変換をして読み取る。
-        with open(todo_tmpl_path, encoding='utf_8') as fp:
-            # todo-tmpl.htmlファイルの内容をcontent_str_streamにコピー
-            self.copyfile(fp, content_str_stream)
-        # io.StringIOオブジェクトが保持しているデータを文字列として取り出す 
-        template_str = content_str_stream.getvalue()
-        # {todo_list_html}を置き換える
-        result = template_str.format(todo_list_html=todo_list_html)
-        return result
+    def create_todo_list_json(self, new_item=None, done_items=None):
+        """TODOリストを更新し、JSONに変換する。"""
+        todo_list = self.update_todo_list(new_item, done_items)
+        return json.dumps(todo_list, ensure_ascii=False)
 
-    def create_todo_list_json(self, new_item = None, done_items = None):
-        """
-        json形式のtodoリストを生成する。
-        """
-        todo_list = []
-        self.update_todo_list(new_item, done_items, todo_list)
-        result = json.JSONEncoder().encode(todo_list)
-        return result
+    def update_todo_list(self, new_item, done_items=None):
+        """保存済みのTODOリストを読み込み、変更があれば保存する。"""
+        received_at = datetime.datetime.now(datetime.timezone.utc)
+        todo_path = self.translate_path('user-data/todo-list-01.json')
+        try:
+            with open(todo_path, encoding='UTF-8') as fp:
+                todo_list = json.load(fp)
+        except FileNotFoundError:
+            todo_list = {}
 
-    def update_todo_list(self, new_item, done_items = None, todo_list = None):
-        """
-        todoリストにnew_itemを追加する。
-        done_itemsが指定されていれば、done_itemsの項目はtodo_listから削除される。
-        todo_listが指定されていれば、todo_listに保存した要素の一覧が
-        格納される。    
-        """
-        lines = None
-        # 両端の空白を削除  
-        if new_item is not None:
-            new_item = new_item.strip()
-        if new_item:
-            # 末端に改行を追加
-            new_item += "\n"
+        changed = False
+        for item_id in done_items or ():
+            if item_id in todo_list:
+                del todo_list[item_id]
+                changed = True
 
-        # user-data/todo.txtをdocoroot相対のファイルシステムパスにする。  
-        todo_path = self.translate_path('user-data/todo.txt') 
-        try: 
-            with open(todo_path, mode = 'r', encoding = 'UTF-8') as f:
-                # todo.txtがあればfにデータが読み書き情報が格納されている 
-                # todo.txtがない場合は、ここの処理はとおらない。
-                lines = f.readlines()
-        except:
-            pass
+        text = new_item.strip() if new_item else ''
+        if text:
+            # 小数秒をミリ秒までにそろえ、タイムゾーンを明示する。
+            date_text = received_at.strftime('%Y-%m-%d %H:%M:%S.%f')[:-3] + ' UTC'
+            todo_list[str(uuid4())] = [text, date_text]
+            changed = True
 
-        if done_items and lines:
-            # 引数のdone_itemsをコピーする
-            # tmp_done_itemsの内容は変化する
-            tmp_done_items = [ *done_items ]
-            tmp_lines = []
-            for idx in range(len(lines) - 1, -1, -1):
-                item = lines[idx]
-                try:
-                    done_idx = tmp_done_items.index(item.strip())
-                    tmp_done_items.pop(done_idx)
-                except ValueError:
-                    tmp_lines.insert(0, item)
-            lines = tmp_lines
- 
-        if new_item:
-            if lines:
-                lines.append(new_item)
-            else:
-                lines = [new_item]
+        if changed:
+            user_data_dir = os.path.dirname(todo_path)
+            os.makedirs(user_data_dir, exist_ok=True)
+            # 書き込みが終わってから、保存済みのファイルを置き換える。
+            fp = NamedTemporaryFile(
+                mode='w', encoding='UTF-8', dir=user_data_dir, delete=False
+            )
+            try:
+                with fp:
+                    json.dump(todo_list, fp, ensure_ascii=False)
+                os.replace(fp.name, todo_path)
+            finally:
+                if os.path.exists(fp.name):
+                    os.unlink(fp.name)
 
-        if lines:
-            try:    
-                # user-dataをdocoroot相対のファイルシステムパスにする。  
-                user_data_dir = self.translate_path('user-data')  
-                # 階層(ディレクトリ)が存在しない場合があるので、階層を作成する。
-                os.makedirs(user_data_dir, exist_ok=True)
-                with open(todo_path,
-                          mode='w', encoding='UTF-8', newline='\n') as f:
-                    f.writelines(lines)
-            except Exception as e:
-                print(e) 
-                pass
-        if todo_list is not None:
-            if lines:
-                lines.reverse()
-                todo_list.extend([x.strip() for x in lines])
+        return todo_list
 
     def handle_get_todo_list(self):
         """ GETメソッド todo処理"""
@@ -330,9 +291,7 @@ class Handler(server.SimpleHTTPRequestHandler):
             # フォームでは新規TODOは1つしか送信されない
             new_item = new_items[0] 
 
-        done_items = None
-        if 'done' in request_param:
-            done_items = request_param['done']
+        done_items = request_param.get('done-item')
 
         # ページデータを作成
         content_type = self.headers.get('Accept') 

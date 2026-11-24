@@ -5,3 +5,4 @@ comment.txt
 .RData
 *.swp
 todo.txt
+/docroot/user-data/todo-list-01.json

@@ -1,3 +1,6 @@
+import {
+  listByDate
+} from "./todo-list.js"
 
 (() => {
   /**
@@ -14,18 +17,19 @@
     targetElem.append(ulElem)
     
     // todo項目を1つずつ取り出して、リスト要素に追加する
-    for (item of todoList) {
+    for (const [itemId, [text, receivedAt]] of todoList) {
       // チェックボックス
       const inputElem = document.createElement("input")
       inputElem.setAttribute("type", "checkbox") 
-      inputElem.setAttribute("name", "done")
-      inputElem.value = item
+      inputElem.name = "done-item"
+      inputElem.value = itemId
+      inputElem.dataset.date = receivedAt
       // ラベル
       const labelElem = document.createElement("label")
       // チェックボックスを追加
       labelElem.append(inputElem)
       // 項目を追加
-      labelElem.append(item)
+      labelElem.append(text)
       // リスト要素<li>
       const liElem = document.createElement("li")
       // ラベルを<li>に追加
@@ -40,8 +44,9 @@
    */
   function updateTodoList(todoList) {
     // TODOリストを包含する要素を取得
+    const sortedList = listByDate(todoList)
     const todoItems = document.querySelector(".todo-items")  
-    updateTodoElement(todoItems, todoList)
+    updateTodoElement(todoItems, sortedList)
   }
 
   /**
@@ -75,7 +80,7 @@
     const res = await fetch('/todo', {
       headers,
       method: 'POST',
-      body: searchParams.toString() 
+      body: searchParams
     })
     if (res.ok) {
       // 正常応答の場合、応答結果のjsonでブラウザのTODOリストを更新
