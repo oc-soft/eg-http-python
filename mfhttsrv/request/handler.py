@@ -187,7 +187,7 @@ class Handler(server.SimpleHTTPRequestHandler):
             html_item = f"""
                 <li>
                     <label>
-                        <input type="checkbox" name="done-item"
+                        <input type="checkbox" name="done"
                             value="{escape(item_id)}"
                             data-date="{escape(received_at)}" />{escape(text)}
                     </label>
@@ -291,7 +291,7 @@ class Handler(server.SimpleHTTPRequestHandler):
             # フォームでは新規TODOは1つしか送信されない
             new_item = new_items[0] 
 
-        done_items = request_param.get('done-item')
+        done_items = request_param.get('done')
 
         # ページデータを作成
         content_type = self.headers.get('Accept') 

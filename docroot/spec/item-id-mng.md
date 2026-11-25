@@ -32,7 +32,7 @@ TODOリストに以下の機能を追加する。
   <dd>UTF-8のJSONオブジェクト。JSON応答と同じく、UUIDをキー、<code>[文面, 受理日時]</code> を値とする。ファイルが存在しない場合は空の一覧として扱い、全件完了時は <code>{}</code> を保存する。</dd>
 </dl>
 
-phase-06からの変更点は、完了項目のフィールド名と値、およびJSON応答の構造。メディアタイプは従来どおりとする。
+リクエストのメディアタイプとフィールド名（`new-item`、`done`）はphase-06と同じ。完了項目を指定する `done` の値は、phase-06では文面、今回の改修後はUUIDとする。JSON応答のメディアタイプは従来どおりで、データ構造は変更する。
 
 HTML応答ではサーバが、JSON応答を使う画面ではクライアントが、受理日時の昇順に並べて表示する。受理日時が同じ項目はUUIDの文字列の昇順に並べる。JSONオブジェクト内のキーの順序は表示順に影響しない。
 
@@ -44,8 +44,8 @@ HTML応答ではサーバが、JSON応答を使う画面ではクライアント
 
 ```
 new-item=コーヒーを購入
-done-item=e8702cc8-7c4d-4f3e-9fe5-31cc272c8f78
-done-item=bc7f034e-4504-4bd5-897d-5f2e63e5c9b8
+done=e8702cc8-7c4d-4f3e-9fe5-31cc272c8f78
+done=bc7f034e-4504-4bd5-897d-5f2e63e5c9b8
 ```
 
 #### クライアントからサーバへのリクエスト改修前(参考)
@@ -99,32 +99,32 @@ done=28日8:00にメール送信
 
 #### htmlデータ
 
-画面にはTODO項目の文面を表示する。チェックボックスには `name="done-item"` を付け、`value` にUUID、`data-date` に受理日時を設定する。フォーム送信時は、チェックされた項目ごとに `done-item` が1つ送られる。
+画面にはTODO項目の文面を表示する。チェックボックスには `name="done"` を付け、`value` にUUID、`data-date` に受理日時を設定する。フォーム送信時は、チェックされた項目ごとに `done` が1つ送られる。
 
 
 ``` html
-  <li><label><input type="checkbox" name="done-item"
+  <li><label><input type="checkbox" name="done"
     value="efdb9482-ce9f-4ca8-9bb2-1e29d8b61fa5"
     data-date="2026-11-23 20:35:13.144 UTC"/>お米</label></li>
-  <li><label><input type="checkbox" name="done-item"
+  <li><label><input type="checkbox" name="done"
     value="a8345006-8d02-4c30-845e-9994032d0c8a"
     data-date="2026-12-03 10:15:02.528 UTC"/>小麦粉</label></li>
-  <li><label><input type="checkbox" name="done-item"
+  <li><label><input type="checkbox" name="done"
     value="0b17bf8e-39c2-4d39-8fb1-12929a145561"
     data-date="2026-12-03 10:16:12.923 UTC"/>タコ</label></li>
-  <li><label><input type="checkbox" name="done-item"
+  <li><label><input type="checkbox" name="done"
     value="a4c3674a-5fb8-4498-9174-6c720561b09d"
     data-date="2026-12-03 10:17:51.365 UTC"/>紅ショウガ</label></li>
-  <li><label><input type="checkbox" name="done-item"
+  <li><label><input type="checkbox" name="done"
     value="e880212e-c0bc-45c4-b0bd-766547ea374d"
     data-date="2026-12-03 10:18:28.645 UTC"/>長ネギ</label></li>
-  <li><label><input type="checkbox" name="done-item"
+  <li><label><input type="checkbox" name="done"
     value="70ff7a5e-3b4b-4432-b89a-0ad61d6478aa"
     data-date="2026-12-10 17:21:59.125 UTC"/>切手</label></li>
-  <li><label><input type="checkbox" name="done-item"
+  <li><label><input type="checkbox" name="done"
     value="98210eea-507e-42f7-9a21-2a1ba1b098a8"
     data-date="2026-12-15 09:36:03.513 UTC"/>封筒</label></li>
-  <li><label><input type="checkbox" name="done-item"
+  <li><label><input type="checkbox" name="done"
     value="03d89e60-d4ee-4c48-8382-4046ea39a4af"
     data-date="2026-12-18 18:37:17.928 UTC"/>電池</label></li>
 ```
@@ -139,5 +139,5 @@ done=28日8:00にメール送信
 
 ### リクエスト処理
 
-`done-item` に指定されたUUIDに対応する項目が存在しない場合は、その値を無視する。
+`done` に指定されたUUIDに対応する項目が存在しない場合は、その値を無視する。
 

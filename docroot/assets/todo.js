@@ -21,7 +21,7 @@ import {
       // チェックボックス
       const inputElem = document.createElement("input")
       inputElem.setAttribute("type", "checkbox") 
-      inputElem.name = "done-item"
+      inputElem.name = "done"
       inputElem.value = itemId
       inputElem.dataset.date = receivedAt
       // ラベル
