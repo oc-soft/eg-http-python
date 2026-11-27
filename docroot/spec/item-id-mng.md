@@ -25,7 +25,7 @@ TODOリストに以下の機能を追加する。
   <dt>更新リクエスト</dt>
   <dd><code>POST /todo</code> の本文をUTF-8の <code>application/x-www-form-urlencoded</code> で送る。</dd>
   <dt>レスポンス</dt>
-  <dd><code>GET /todo</code> と <code>POST /todo</code> は、<code>Accept: application/json</code> が指定された場合にUTF-8のJSONを返す。それ以外はHTMLを返す。POSTの応答には更新後の一覧を使う。</dd>
+  <dd><code>GET /todo</code> と <code>POST /todo</code> は、<code>Accept: application/json</code> が指定された場合にUTF-8のJSONを返す。それ以外は、TODO一覧の表示枠が空のHTMLを返す。<code>todo.js</code> はページの読み込み後に <code>GET /todo</code> で一覧をJSONとして取得し、表示枠に描画する。フォーム送信時は <code>POST /todo</code> のJSON応答に含まれる更新後の一覧で表示を更新する。</dd>
   <dt>保存先</dt>
   <dd><code>docroot/user-data/todo-list-01.json</code></dd>
   <dt>保存形式</dt>
@@ -34,7 +34,7 @@ TODOリストに以下の機能を追加する。
 
 リクエストのメディアタイプとフィールド名（`new-item`、`done`）はphase-06と同じ。完了項目を指定する `done` の値は、phase-06では文面、今回の改修後はUUIDとする。JSON応答のメディアタイプは従来どおりで、データ構造は変更する。
 
-HTML応答ではサーバが、JSON応答を使う画面ではクライアントが、受理日時の昇順に並べて表示する。受理日時が同じ項目はUUIDの文字列の昇順に並べる。JSONオブジェクト内のキーの順序は表示順に影響しない。
+TODO一覧は `todo.js` が受理日時の昇順に並べて表示する。受理日時が同じ項目はUUIDの文字列の昇順に並べる。JSONオブジェクト内のキーの順序は表示順に影響しない。
 
 ### クライアント-サーバのリクエスト、レスポンス
 
