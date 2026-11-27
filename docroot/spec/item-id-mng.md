@@ -8,12 +8,14 @@ TODOリストに以下の機能を追加する。
 
 ## 仕様
 
+TODO項目は、UUID・受理日時・文面を持つ1件のデータを指す。文面は、その項目について画面に表示する文字列を指す。
+
 <dl>
   <dt>登録日時の書式</dt>
   <dd>UTCの日時を <code>YYYY-MM-DD HH:mm:ss.SSS UTC</code> で表す。小数秒は3桁とする。</dd>
   <dt>登録日時の付与</dt>
   <dd>サーバが新規TODO項目を受理した日時</dd>
-  <dt>TODO要素のID</dt>
+  <dt>TODO項目のID</dt>
   <dd>UUID</dd>
   <dt>IDの採番</dt>
   <dd>サーバ</dd>
@@ -99,7 +101,7 @@ done=28日8:00にメール送信
 
 #### htmlデータ
 
-画面にはTODO項目の文面を表示する。チェックボックスには `name="done"` を付け、`value` にUUID、`data-date` に受理日時を設定する。フォーム送信時は、チェックされた項目ごとに `done` が1つ送られる。
+各TODO項目の `<label>` には、完了用のチェックボックスとTODO項目の文面（例「お米」）を含める。チェックボックスには `name="done"` を付け、`value` にUUID、`data-date` に受理日時を設定する。フォーム送信時は、チェックされた項目ごとに `done` が1つ送られる。
 
 
 ``` html
