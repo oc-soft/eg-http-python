@@ -12,7 +12,6 @@ import datetime
 import json
 # pythonのデータをjson化するパッケージをインポート
 import sys
-from html import escape
 from tempfile import NamedTemporaryFile
 from uuid import uuid4
 # デフォルトの例外を扱うためにインポート
@@ -177,34 +176,11 @@ class Handler(server.SimpleHTTPRequestHandler):
         self.wfile.write(content)
 
         return result 
-    def convert_to_html_todo_list(self, todo_list):
-        """TODOリストを受理日時、UUIDの順に並べてHTMLに変換する。"""
-        sorted_items = sorted(
-            todo_list.items(), key=lambda entry: (entry[1][1], entry[0])
-        )
-        todo_list_html = []
-        for item_id, (text, received_at) in sorted_items:
-            html_item = f"""
-                <li>
-                    <label>
-                        <input type="checkbox" name="done"
-                            value="{escape(item_id)}"
-                            data-date="{escape(received_at)}" />{escape(text)}
-                    </label>
-                </li>
-            """
-            todo_list_html.append(html_item)
-        list_contents = "\n".join(todo_list_html)
-        return f"<ul>{list_contents}</ul>"
-
-    def create_todo_list_page(self, new_item=None, done_items=None):
-        """TODOリストを更新し、HTMLページを作成する。"""
-        todo_list = self.update_todo_list(new_item, done_items)
-        todo_list_html = self.convert_to_html_todo_list(todo_list)
+    def create_todo_list_page(self):
+        """TODO一覧の表示枠を含むHTMLを読み込む。"""
         todo_tmpl_path = self.translate_path('assets/todo-tmpl.html')
         with open(todo_tmpl_path, encoding='UTF-8') as fp:
-            template_str = fp.read()
-        return template_str.format(todo_list_html=todo_list_html)
+            return fp.read()
 
     def create_todo_list_json(self, new_item=None, done_items=None):
         """TODOリストを更新し、JSONに変換する。"""
@@ -296,7 +272,8 @@ class Handler(server.SimpleHTTPRequestHandler):
         # ページデータを作成
         content_type = self.headers.get('Accept') 
         if 'application/json' != content_type:
-            page = self.create_todo_list_page(new_item, done_items)
+            self.update_todo_list(new_item, done_items)
+            page = self.create_todo_list_page()
             
             # ページをクライアント(ブラウザ)に返却
             result = self.response_todo_list_page(page)
